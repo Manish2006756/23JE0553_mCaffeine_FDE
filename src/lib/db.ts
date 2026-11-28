@@ -1,4 +1,4 @@
-
+/* eslint-disable no-var */
 import { Pool, PoolClient, QueryResultRow } from 'pg';
 
 declare global {
