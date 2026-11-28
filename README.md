@@ -1,45 +1,31 @@
-# mCaffeine – Purchase Order Management System
 
-**PEP Brands | FDE Technical Assignment**
+# mCaffeine | Purchase Order Management System
 
-A full-stack Purchase Order Management System designed to streamline purchase order creation, submission, review, and approval through role-based access control.
+**A role-based platform for purchase order creation, submission, review, and approval.**
 
-**Live Application:** [mCaffeine PO Management System](https://23je0553-m-caffeine-fde.vercel.app)
+Built for the **PEP Brands – FDE Technical Assignment**.
 
-**GitHub Repository:** [23JE0553_mCaffeine_FDE](https://github.com/Manish2006756/23JE0553_mCaffeine_FDE)
+- **Live Application:** https://23je0553-m-caffeine-fde.vercel.app
+- **GitHub Repository:** https://github.com/Manish2006756/23JE0553_mCaffeine_FDE
 
----
+## 1. Overview
 
-## Developer Information
+The mCaffeine Purchase Order Management System digitizes the purchase order lifecycle through a centralized platform. Operations users can create and manage purchase orders, while Finance and Leadership users can review submissions and approve or reject them.
 
-| Detail | Information |
-|---|---|
-| Name | Manish Mundel |
-| Roll Number | 23JE0553 |
-| Institute | IIT (ISM) Dhanbad |
-| Assignment | PEP Brands – mCaffeine FDE |
-
----
-
-## 1. Project Overview
-
-The mCaffeine Purchase Order Management System is a web-based application that digitizes the purchase order lifecycle.
-
-It provides a centralized platform for Operations teams to create and submit purchase orders, while Finance and Leadership teams can review, approve, or reject submitted orders.
-
-The system emphasizes secure authentication, role-based authorization, data integrity, document management, and auditability.
+The system focuses on:
+- **Workflow Management:** Drafting, submission, approval, rejection, and resubmission.
+- **Role-Based Access Control:** Permissions for Operations, Finance, and Leadership.
+- **Traceability:** A record of important purchase order actions.
 
 ## 2. Key Features
 
-- **Authentication:** Secure login with bcrypt password hashing and JWT-based sessions.
-- **Role-Based Access Control:** Separate permissions for Operations, Finance, and Leadership.
-- **Purchase Order Creation:** Create and manage purchase orders with vendor details, dates, and financial information.
-- **Line Item Management:** Add, edit, and manage individual purchase order items.
-- **Approval Workflow:** Submit, approve, reject, and resubmit purchase orders.
-- **PDF Management:** Upload and securely store purchase order PDF documents.
-- **Rejection Remarks:** Require a reason when rejecting a purchase order.
-- **Audit History:** Maintain a record of important actions, users, remarks, and timestamps.
-- **Data Integrity:** Use database constraints, transactions, and integer-based monetary values.
+- **Authentication:** Username/password login, bcrypt password hashing, and JWT sessions stored in HTTP-only cookies.
+- **Purchase Orders:** Create and manage purchase orders, including vendor details, dates, amounts, and line items.
+- **Approval Workflow:** Finance and authorized approvers can approve or reject submitted orders. Rejection requires a remark.
+- **PDF Management:** Upload PDF documents to private Supabase Storage and access them through temporary signed URLs.
+- **Audit History:** Record actions, users, remarks, and timestamps. A database trigger protects existing audit records from updates and deletions.
+- **Data Integrity:** PostgreSQL constraints, unique PO numbers, parameterized queries, and transactions for critical operations.
+- **Financial Precision:** Store monetary values as integer paise to avoid floating-point rounding issues.
 
 ## 3. User Roles & Permissions
 
@@ -47,182 +33,140 @@ The system emphasizes secure authentication, role-based authorization, data inte
 |---|---|
 | Operations Executive | Create, edit, submit, and manage own purchase orders |
 | Finance Manager | Review submitted purchase orders and approve or reject them |
-| Leadership | Both creator and approver permissions |
+| Leadership | Creator and approver permissions |
 
-**Important access control rules:**
-- Creators can manage only their own purchase orders.
-- Approvers can review submitted purchase orders.
-- Users cannot approve or reject their own purchase orders, even if they have both roles.
-- Rejected purchase orders can be corrected and resubmitted by their creator.
+**Access Rules:** Creators can manage only their own orders. Approvers can review submitted orders, but users cannot approve or reject their own purchase orders, even if they have both permissions. Rejected orders can be corrected and resubmitted by their creator.
 
-## 4. Purchase Order Workflow
+## 4. Purchase Order Lifecycle
 
-The application follows a structured approval lifecycle:
-
-1. Operations user signs in.
-2. Creates a purchase order.
-3. Adds line items and uploads the PDF document.
-4. Submits the purchase order.
-5. Finance approver reviews the submission.
-6. Approver approves or rejects the purchase order.
-7. Rejected orders can be corrected and resubmitted.
-8. Important actions are recorded in the audit history.
+```mermaid
+flowchart TD
+    A[Creator Login] --> B[Create Purchase Order]
+    B --> C[Add Line Items]
+    C --> D[Upload PDF Document]
+    D --> E[Submit Purchase Order]
+    E --> F[Finance Review]
+    F --> G{Approval Decision}
+    G -->|Approve| H[APPROVED]
+    G -->|Reject| I[REJECTED]
+    I --> J[Creator Makes Corrections]
+    J --> K[Resubmit Purchase Order]
+    K --> F
+```
 
 ### Purchase Order Statuses
 
-| Status | Description |
+| Status | Meaning |
 |---|---|
 | `DRAFT` | Created but not submitted |
 | `SUBMITTED` | Awaiting approval |
 | `APPROVED` | Approved by an authorized user |
 | `REJECTED` | Rejected with a recorded remark |
 
+Important workflow actions are recorded in the audit history.
+
 ## 5. Technology Stack
 
 | Technology | Purpose |
 |---|---|
-| Next.js 14 | Full-stack framework |
-| React | User interface |
+| Next.js 14, React | Full-stack framework and user interface |
 | TypeScript | Type safety |
 | Tailwind CSS | Styling |
 | Node.js | Server-side runtime |
 | PostgreSQL | Relational database |
 | Supabase | Database hosting and file storage |
 | `pg` | PostgreSQL connectivity |
-| `bcryptjs` | Password hashing |
-| `jose` | JWT authentication |
-| Supabase JS | PDF storage integration |
-| Lucide React | Icons |
-| Vercel | Application deployment |
+| `bcryptjs`, `jose` | Password hashing and JWT handling |
+| `@supabase/supabase-js` | Storage integration |
+| Vercel | Deployment |
 
 ## 6. System Architecture
 
-The application uses the Next.js App Router architecture.
+The application uses the Next.js App Router, with API routes handling authentication, authorization, business logic, database operations, and document management.
 
-- **Frontend:** React and Next.js components provide the user interface.
-- **Backend:** Next.js API routes handle authentication, authorization, purchase order operations, and document uploads.
-- **Database:** Supabase PostgreSQL stores users, purchase orders, line items, and action history.
-- **Storage:** Supabase Storage maintains uploaded PDF documents in a private bucket.
+```mermaid
+flowchart TB
+    U[User / Browser] --> F[Next.js Frontend]
+    F --> API[Next.js API Routes]
+    API --> AUTH[Authentication & RBAC]
+    AUTH --> DB[(Supabase PostgreSQL)]
+    API --> STORAGE[Supabase Storage]
+    DB --> DATA[POs / Users / Line Items / Audit History]
+    STORAGE --> PDF[Private PDF Documents]
+```
 
-### Database Design
+- **Frontend:** React and Next.js interfaces for login and purchase order management.
+- **Backend:** Next.js API routes validate requests, enforce permissions, and handle workflow operations.
+- **Database:** PostgreSQL stores users, purchase orders, line items, and action history.
+- **File Storage:** A private Supabase Storage bucket holds PDFs; authorized access uses temporary signed URLs.
 
-The application uses four primary PostgreSQL tables:
+## 7. Database Design
+
+The system uses four primary PostgreSQL tables:
 
 | Table | Purpose |
 |---|---|
-| `users` | User accounts and role permissions |
-| `purchase_orders` | Purchase order details and status |
-| `po_line_items` | Individual purchase order items |
-| `action_history` | Workflow actions and audit records |
+| `users` | User accounts, password hashes, and role permissions |
+| `purchase_orders` | PO details, status, and document metadata |
+| `po_line_items` | Items associated with each purchase order |
+| `action_history` | Workflow actions, remarks, users, and timestamps |
 
-### Important Design Decisions
+### Key Design Decisions
 
-- Unique constraints prevent duplicate PO numbers.
-- Foreign keys maintain relational integrity.
-- Transactions protect critical database operations.
-- Monetary amounts are stored as integer paise to avoid floating-point precision issues.
-- An append-only database trigger protects audit history against updates and deletions.
-- Row Level Security is enabled on database tables.
+- **Monetary Precision:** Amounts are stored as integer paise (₹10,000.00 = 1,000,000 paise).
+- **Referential Integrity:** Foreign keys maintain relationships between users, orders, line items, and audit records.
+- **Uniqueness:** PO numbers are unique at the database level.
+- **Audit Protection:** A database trigger prevents updates and deletions of existing audit records.
+- **Row Level Security:** RLS is enabled on database tables; application data access is handled server-side using protected credentials.
 
-## 7. Security
+## 8. API Overview
 
-Security is implemented at both the application and database levels.
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `POST` | `/api/auth/login` | Authenticate user |
+| `POST` | `/api/auth/logout` | End session |
+| `GET` | `/api/auth/me` | Get authenticated user |
+| `GET` | `/api/health` | Check application and database health |
+| `GET` / `POST` | `/api/purchase-orders` | List and create purchase orders |
+| `GET` / `POST` | `/api/purchase-orders/[id]` | Get details and perform workflow actions |
+| `GET` / `PUT` | `/api/purchase-orders/[id]/items` | Retrieve and save line items |
+| `POST` | `/api/purchase-orders/upload` | Upload a PO PDF |
+
+Protected endpoints require an authenticated session and the appropriate role.
+
+## 9. Security & Data Integrity
 
 - Passwords are stored as bcrypt hashes.
-- JWT-based sessions use HTTP-only cookies.
-- Server-side authorization checks enforce user roles.
-- Sensitive credentials are maintained through environment variables.
-- Parameterized SQL queries help prevent SQL injection.
+- JWT sessions use HTTP-only cookies.
+- Authentication and role checks are performed on the server.
+- Secrets are stored in environment variables.
+- SQL queries use parameterized inputs.
 - Critical database operations use transactions.
-- PDF documents are stored in private cloud storage.
-- Temporary signed URLs provide controlled document access.
-- Audit history is protected against modification and deletion.
+- Purchase order access is restricted by role and ownership.
+- PDFs are stored in a private bucket and accessed through temporary signed URLs.
+- Audit history is protected against updates and deletions.
 
-## 8. Project Structure
+## 10. Deployment
 
-```text
-mcaffeine-fde/
-│
-├── src/
-│   ├── app/
-│   │   ├── api/
-│   │   │   ├── auth/
-│   │   │   │   ├── login/
-│   │   │   │   ├── logout/
-│   │   │   │   └── me/
-│   │   │   ├── health/
-│   │   │   └── purchase-orders/
-│   │   │       ├── [id]/
-│   │   │       │   ├── items/
-│   │   │       │   └── route.ts
-│   │   │       ├── upload/
-│   │   │       └── route.ts
-│   │   ├── page.tsx
-│   │   └── layout.tsx
-│   │
-│   └── lib/
-│       ├── auth.ts
-│       ├── db.ts
-│       └── storage.ts
-│
-├── db/
-│   └── seed.ts
-│
-├── public/
-├── package.json
-└── README.md
-```
+The application is deployed on **Vercel**, with **Supabase PostgreSQL** for the database and **Supabase Storage** for PDF documents. Source code is maintained on GitHub.
 
-## 9. API Overview
+- **Live Application:** https://23je0553-m-caffeine-fde.vercel.app
+- **GitHub Repository:** https://github.com/Manish2006756/23JE0553_mCaffeine_FDE
 
-| Method | Endpoint | Functionality |
-|---|---|---|
-| POST | `/api/auth/login` | User authentication |
-| POST | `/api/auth/logout` | User logout |
-| GET | `/api/auth/me` | Current user details |
-| GET | `/api/health` | Application and database health |
-| GET | `/api/purchase-orders` | Retrieve accessible purchase orders |
-| POST | `/api/purchase-orders` | Create a purchase order |
-| GET | `/api/purchase-orders/[id]` | Retrieve purchase order details |
-| POST | `/api/purchase-orders/[id]` | Submit, approve, or reject a purchase order |
-| GET | `/api/purchase-orders/[id]/items` | Retrieve line items |
-| PUT | `/api/purchase-orders/[id]/items` | Save line items |
-| POST | `/api/purchase-orders/upload` | Upload a PDF document |
+## 11. Scope & Future Enhancements
 
-## 10. Current Implementation Scope
+The current implementation includes authentication, role-based access, purchase order and line-item management, approval workflows, PDF upload, audit history, and production deployment.
 
-The current application implements:
+The following are not currently implemented and may be considered future enhancements:
 
-- User authentication and role-based authorization.
-- Purchase order creation and management.
-- Line item management.
-- Submission, approval, rejection, and resubmission workflow.
-- PDF upload and private cloud storage.
-- Audit history.
-- PostgreSQL database integration.
-- Production deployment on Vercel.
-
-**Current limitations:** Automatic PDF field extraction, OCR for scanned documents, automated duplicate PO detection, and advanced extraction validation are not implemented in the current version.
-
-## 11. Deployment
-
-The application is deployed on Vercel, with Supabase providing database hosting and private document storage.
-
-| Service | Responsibility |
-|---|---|
-| Vercel | Application hosting |
-| Supabase PostgreSQL | Database |
-| Supabase Storage | PDF document storage |
-| GitHub | Source code management |
-
-**Live Application:** https://23je0553-m-caffeine-fde.vercel.app
+- Automatic extraction of PO details and line items from PDFs.
+- OCR support for scanned documents.
+- Duplicate purchase order detection.
+- Validation of discrepancies between PO totals and line-item calculations.
+- Email notifications and approval analytics.
 
 ---
 
-## Acknowledgement
-
-Developed as part of the **PEP Brands – mCaffeine FDE Technical Assignment**.
-
-**Manish Mundel**  
-**23JE0553 | IIT (ISM) Dhanbad**
-
+**Developed by:** Manish Mundel  
+**Institute:** IIT (ISM) Dhanbad  
+**Assignment:** PEP Brands – mCaffeine FDE Technical Assignment
